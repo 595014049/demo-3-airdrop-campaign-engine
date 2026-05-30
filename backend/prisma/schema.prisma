@@ -1,0 +1,172 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            Int       @id @default(autoincrement())
+  walletAddress String    @unique @map("wallet_address")
+  ensName       String?   @map("ens_name")
+  avatar        String?
+  totalPoints   Int       @default(0) @map("total_points")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  wallets       Wallet[]
+  taskCompletions TaskCompletion[]
+  referralsSent Referral[] @relation("Referrer")
+  referralsReceived Referral[] @relation("Referee")
+  pointsHistory PointsHistory[]
+
+  @@map("users")
+}
+
+model Wallet {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @map("user_id")
+  address     String
+  chainId     Int      @map("chain_id")
+  chainName   String   @map("chain_name")
+  isPrimary   Boolean  @default(false) @map("is_primary")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, address])
+  @@map("wallets")
+}
+
+model Campaign {
+  id          Int       @id @default(autoincrement())
+  title       String
+  description String    @db.Text
+  imageUrl    String?   @map("image_url")
+  startDate   DateTime  @map("start_date")
+  endDate     DateTime  @map("end_date")
+  status      CampaignStatus @default(DRAFT)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  tasks       Task[]
+
+  @@map("campaigns")
+}
+
+model Task {
+  id           Int       @id @default(autoincrement())
+  campaignId   Int       @map("campaign_id")
+  title        String
+  description  String    @db.Text
+  taskType     TaskType  @map("task_type")
+  points       Int
+  config       String?   @db.Text // JSON config for task requirements
+  sortOrder    Int       @default(0) @map("sort_order")
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  campaign     Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  completions  TaskCompletion[]
+
+  @@map("tasks")
+}
+
+model TaskCompletion {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @map("user_id")
+  taskId      Int      @map("task_id")
+  status      CompletionStatus @default(PENDING)
+  proof       String?  @db.Text // proof data or tx hash
+  pointsEarned Int     @default(0) @map("points_earned")
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, taskId])
+  @@map("task_completions")
+}
+
+model Referral {
+  id          Int      @id @default(autoincrement())
+  referrerId  Int      @map("referrer_id")
+  refereeId   Int      @map("referee_id")
+  code        String   @unique
+  pointsEarned Int     @default(0) @map("points_earned")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  referrer    User     @relation("Referrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  referee     User     @relation("Referee", fields: [refereeId], references: [id], onDelete: Cascade)
+
+  @@unique([referrerId, refereeId])
+  @@map("referrals")
+}
+
+model PointsHistory {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @map("user_id")
+  amount      Int
+  type        PointsType
+  source      String // task, referral, admin, etc.
+  sourceId    Int?     @map("source_id")
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("points_history")
+}
+
+model Admin {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String   // hashed
+  role      AdminRole @default(ADMIN)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("admins")
+}
+
+enum CampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+enum TaskType {
+  WALLET_CONNECT
+  CHAIN_ACTION
+  SOCIAL_FOLLOW
+  SOCIAL_LIKE
+  SOCIAL_RETWEET
+  SOCIAL_JOIN
+  REFERRAL
+  CUSTOM
+}
+
+enum CompletionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REJECTED
+}
+
+enum PointsType {
+  EARNED
+  DEDUCTED
+  BONUS
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+  MODERATOR
+}
