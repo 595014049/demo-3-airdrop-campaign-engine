@@ -299,7 +299,7 @@ function ChainPicker({
           {chains.map(([id, info]) => (
             <button
               key={id}
-              onClick={() => { if (!switching) onSelect(id); }}
+              onClick={() => { if (!switching) onSelect(Number(id)); }}
               disabled={switching || id === currentChainId}
               className={`w-full flex items-center justify-between px-3 py-3 rounded-xl text-left transition ${
                 id === currentChainId
@@ -324,7 +324,30 @@ export default function SwapTaskWidget({ taskId, points, chainId, config, onComp
   const walletAccount = privyUser?.linkedAccounts?.find((a): a is any => a.type === "wallet");
   const privyAddress = walletAccount?.address as `0x${string}` | undefined;
   const address = wagmiAddress ?? privyAddress;
-  const { switchChainAsync, isPending: chainSwitching } = useSwitchChain();
+  const { isPending: chainSwitching, switchChainAsync } = useSwitchChain();
+
+  // 切换网络（通过 wagmi connector，兼容 Privy）
+  const doSwitchChain = async (chainId: number) => {
+    // 优先用 wagmi 的 switchChain（部分连接器支持）
+    try {
+      await switchChainAsync({ chainId });
+      return;
+    } catch (e: any) {
+      console.warn("[swap] wagmi switchChain failed:", e?.shortMessage || e?.message);
+    }
+    // 回退：直接调钱包 provider 的 wallet_switchEthereumChain
+    try {
+      const provider = (window as any).ethereum;
+      if (provider?.request) {
+        await provider.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: "0x" + chainId.toString(16) }],
+        });
+      }
+    } catch (e: any) {
+      console.warn("[swap] direct switchChain failed:", e?.message || e);
+    }
+  };
 
   // ─── Chain selection ───
   const chainConf = CHAIN_CONFIGS[chainId];
@@ -525,9 +548,9 @@ export default function SwapTaskWidget({ taskId, points, chainId, config, onComp
         <ChainPicker
           chains={Object.entries(CHAIN_INFO) as unknown as [number, { name: string }][]}
           currentChainId={chainId}
-          onSelect={async (id) => {
+onSelect={async (id) => {
             setChainPickerOpen(false);
-            try { await switchChainAsync({ chainId: id }); } catch {}
+            doSwitchChain(id);
           }}
           onClose={() => setChainPickerOpen(false)}
           switching={chainSwitching}
@@ -701,9 +724,7 @@ export default function SwapTaskWidget({ taskId, points, chainId, config, onComp
           currentChainId={chainId}
           onSelect={async (id) => {
             setChainPickerOpen(false);
-            try {
-              await switchChainAsync({ chainId: id });
-            } catch {}
+            doSwitchChain(id);
           }}
           onClose={() => setChainPickerOpen(false)}
           switching={chainSwitching}

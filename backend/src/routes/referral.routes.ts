@@ -91,11 +91,6 @@ router.post('/claim', authMiddleware, async (req: AuthRequest, res, next) => {
         },
       });
 
-      await tx.user.update({
-        where: { id: referrer.id },
-        data: { totalPoints: { increment: pointsEarned } },
-      });
-
       await tx.pointsHistory.create({
         data: {
           userId: referrer.id,

@@ -124,11 +124,6 @@ router.post('/:id/complete', authMiddleware, async (req: AuthRequest, res, next)
           },
         });
 
-        await tx.user.update({
-          where: { id: userId },
-          data: { totalPoints: { increment: task.points } },
-        });
-
         await tx.pointsHistory.create({
           data: {
             userId,

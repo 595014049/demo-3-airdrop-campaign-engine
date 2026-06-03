@@ -89,6 +89,15 @@ export default function TasksPage() {
     }
   }, [authenticated, loadTasks]);
 
+  // 后端认证完成事件：重新加载任务列表
+  useEffect(() => {
+    const onAuthComplete = () => {
+      loadTasks();
+    };
+    window.addEventListener('auth-complete', onAuthComplete);
+    return () => window.removeEventListener('auth-complete', onAuthComplete);
+  }, [loadTasks]);
+
   // 已登录 + 有钱包地址：自动完成钱包连接任务
   const walletAccount = privyUser?.linkedAccounts?.find(
     (a) => a.type === "wallet",
@@ -98,6 +107,15 @@ export default function TasksPage() {
 
   // 防止重复完成钱包任务
   const completedWalletTask = useRef(false);
+
+  // 切换钱包时重置标记，允许新钱包自动完成连接任务
+  const prevWalletRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (walletAddress !== prevWalletRef.current) {
+      prevWalletRef.current = walletAddress;
+      completedWalletTask.current = false;
+    }
+  }, [walletAddress]);
 
   const maybeCompleteWalletTask = useCallback(async () => {
     // 必须同时满足：已认证、有钱包地址、有后端token、有任务列表

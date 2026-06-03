@@ -126,10 +126,13 @@ router.patch('/users/:id/points', adminAuthMiddleware, async (req: AuthRequest, 
     }
 
     const result = await prisma.$transaction(async (tx) => {
-      const user = await tx.user.update({
+      const user = await tx.user.findUnique({
         where: { id: userId },
-        data: { totalPoints: { increment: amount } },
       });
+
+      if (!user) {
+        throw new Error('User not found');
+      }
 
       await tx.pointsHistory.create({
         data: {

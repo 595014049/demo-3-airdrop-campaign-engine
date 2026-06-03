@@ -6,7 +6,6 @@ interface User {
   id: number;
   walletAddress: string;
   ensName?: string;
-  totalPoints: number;
   createdAt: string;
   completedTasks: number;
   referralsCount: number;
@@ -88,7 +87,6 @@ export default function AdminUsers() {
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">用户</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">钱包</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">积分</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">任务/邀请</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">注册时间</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">操作</th>
@@ -96,9 +94,9 @@ export default function AdminUsers() {
           </thead>
           <tbody className="divide-y divide-gray-100">
             {loading ? (
-              <tr><td colSpan={6} className="text-center py-8">加载中...</td></tr>
+              <tr><td colSpan={5} className="text-center py-8">加载中...</td></tr>
             ) : users.length === 0 ? (
-              <tr><td colSpan={6} className="text-center py-8 text-gray-500">暂无用户</td></tr>
+              <tr><td colSpan={5} className="text-center py-8 text-gray-500">暂无用户</td></tr>
             ) : (
               users.map(user => (
                 <tr key={user.id} className="hover:bg-gray-50">
@@ -114,9 +112,6 @@ export default function AdminUsers() {
                         </span>
                       ))}
                     </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="font-bold text-primary-600">{user.totalPoints.toLocaleString()}</span>
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-600">
                     {user.completedTasks} / {user.referralsCount}

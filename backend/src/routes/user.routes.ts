@@ -59,7 +59,6 @@ router.post('/auth', async (req, res, next) => {
         user: {
           id: user.id,
           walletAddress: user.walletAddress,
-          totalPoints: user.totalPoints,
           ensName: user.ensName,
           avatar: user.avatar,
         },
@@ -96,7 +95,6 @@ router.get('/me', authMiddleware, async (req: any, res, next) => {
         walletAddress: user.walletAddress,
         ensName: user.ensName,
         avatar: user.avatar,
-        totalPoints: user.totalPoints,
         wallets: user.wallets,
         completedTasks: user._count.taskCompletions,
         referralCount: user._count.referralsSent,
@@ -115,7 +113,7 @@ router.get('/leaderboard', async (req, res, next) => {
 
     const [users, total] = await Promise.all([
       prisma.user.findMany({
-        orderBy: { totalPoints: 'desc' },
+        orderBy: { id: 'desc' },
         skip,
         take: limit,
         select: {
@@ -123,7 +121,6 @@ router.get('/leaderboard', async (req, res, next) => {
           walletAddress: true,
           ensName: true,
           avatar: true,
-          totalPoints: true,
           _count: {
             select: {
               taskCompletions: { where: { status: 'COMPLETED' } },

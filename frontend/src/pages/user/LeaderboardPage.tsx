@@ -8,7 +8,6 @@ interface LeaderboardUser {
   walletAddress: string;
   ensName?: string;
   avatar?: string;
-  totalPoints: number;
   completedTasks: number;
 }
 
@@ -73,10 +72,6 @@ export default function LeaderboardPage() {
                 {user.ensName || formatAddress(user.walletAddress)}
               </div>
               <div className="text-sm text-gray-500">{user.completedTasks} 个任务</div>
-            </div>
-            <div className="text-right">
-              <div className="text-lg font-bold text-primary-600">{user.totalPoints.toLocaleString()}</div>
-              <div className="text-xs text-gray-500">积分</div>
             </div>
           </div>
         ))}
